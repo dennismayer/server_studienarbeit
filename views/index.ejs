@@ -453,6 +453,15 @@
     background: #fff;
   }
 
+  /* 24h time picker (hour + minute selects) */
+  .time-select {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .time-select select { flex: 1; min-width: 0; }
+  .time-sep { color: var(--muted); font-weight: 500; }
+
   /* Toggle repeat */
   .repeat-toggle-wrap {
     grid-column: 1/-1;
@@ -621,11 +630,19 @@
       <div class="form-grid">
         <div class="form-group">
           <label>Von</label>
-          <input type="time" id="timeFrom" value="10:00">
+          <div class="time-select" id="timeFrom">
+            <select class="time-h" aria-label="Stunde (Von)"></select>
+            <span class="time-sep">:</span>
+            <select class="time-m" aria-label="Minute (Von)"></select>
+          </div>
         </div>
         <div class="form-group">
           <label>Bis</label>
-          <input type="time" id="timeTo" value="11:00">
+          <div class="time-select" id="timeTo">
+            <select class="time-h" aria-label="Stunde (Bis)"></select>
+            <span class="time-sep">:</span>
+            <select class="time-m" aria-label="Minute (Bis)"></select>
+          </div>
         </div>
         <div class="form-group full">
           <label>Bezeichnung (optional)</label>
@@ -934,6 +951,31 @@ function resetSlotRoom(){
   if(select.selectedIndex === -1) select.value = '';
 }
 
+// ── 24h time picker ──
+// each .time-select holds an hour (00–23) and a minute (5-min steps) select; values are read/written as "HH:MM"
+const pad2 = n => String(n).padStart(2,'0');
+document.querySelectorAll('.time-select').forEach(wrap=>{
+  const h = wrap.querySelector('.time-h');
+  const m = wrap.querySelector('.time-m');
+  for(let i=0;i<24;i++) h.add(new Option(pad2(i), pad2(i)));
+  for(let i=0;i<60;i+=5) m.add(new Option(pad2(i), pad2(i)));
+});
+function getTime(id){
+  const wrap = document.getElementById(id);
+  return `${wrap.querySelector('.time-h').value}:${wrap.querySelector('.time-m').value}`;
+}
+function setTime(id, hhmm){
+  const [hh, mm] = hhmm.split(':');
+  const wrap = document.getElementById(id);
+  wrap.querySelector('.time-h').value = hh;
+  wrap.querySelector('.time-m').value = mm;
+}
+function resetTimes(){
+  setTime('timeFrom','10:00');
+  setTime('timeTo','11:00');
+}
+resetTimes();
+
 function closeModal(){
   document.getElementById('overlay').classList.remove('open');
   state.repeatOn = false;
@@ -942,16 +984,15 @@ function closeModal(){
   document.getElementById('repeatUntilGroup').style.display='none';
   document.getElementById('slotTitle').value='';
   resetSlotRoom();
-  document.getElementById('timeFrom').value='10:00';
-  document.getElementById('timeTo').value='11:00';
+  resetTimes();
 }
 
 // ── Add slot ──
 document.getElementById('addSlotBtn').addEventListener('click', async ()=>{
   const {y,m,d} = state.activeDate;
   const key = dateKey(y,m,d);
-  const from = document.getElementById('timeFrom').value;
-  const to   = document.getElementById('timeTo').value;
+  const from = getTime('timeFrom');
+  const to   = getTime('timeTo');
   const title= document.getElementById('slotTitle').value.trim();
   const roomSelect = document.getElementById('slotRoom');
   const room_id = roomSelect.value ? Number(roomSelect.value) : null;
@@ -1008,8 +1049,7 @@ document.getElementById('addSlotBtn').addEventListener('click', async ()=>{
   // reset form
   document.getElementById('slotTitle').value='';
   resetSlotRoom();
-  document.getElementById('timeFrom').value='10:00';
-  document.getElementById('timeTo').value='11:00';
+  resetTimes();
   // keep repeat toggle as-is for convenience
 });
 
